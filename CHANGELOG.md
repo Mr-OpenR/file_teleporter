@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The app depends on `PySide6-Essentials`. The Linux bundle is about 30% smaller, and the build removes Qt plugins and native libraries the app never loads.
+- Launchers start from a bundled standalone app, then an existing `.venv`, then a `wheels/` folder with no internet access, and only then download PySide6.
+
+### Fixed
+- The Linux standalone bundle now includes `libxcb-cursor`, so the X11 (xcb) platform plugin loads without a system install.
+
+### Added
+- `packaging/vendor_wheels.py` downloads wheels for fully offline installs.
+- The standalone build starts the bundle as a smoke test before archiving it.
+
 ### Added
 - Initial project setup with professional open-source structure
 - Comprehensive README with badges and documentation

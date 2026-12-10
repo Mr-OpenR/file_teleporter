@@ -4,9 +4,14 @@
 #   Run:              double-click this file (or: ./FileTeleporter.sh)
 #   Desktop shortcut: ./FileTeleporter.sh --create-shortcut
 #
-# First run creates a private virtual environment in .venv/ and installs
-# PySide6 into it (needs internet once). Settings, history, backups and logs are
-# kept in data/ next to this script, so the whole folder is portable.
+# Start order, so the app runs with no internet access where possible:
+#   1. FileTeleporter/ next to this script (standalone bundle, no Python needed)
+#   2. .venv/ from an earlier run
+#   3. wheels/ next to this script (offline install of PySide6, no internet)
+#   4. Online install of PySide6 (first run only, needs internet)
+#
+# Settings, history, backups and logs are kept in data/ next to this script,
+# so the whole folder is portable.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
@@ -73,14 +78,25 @@ if [ "${1:-}" = "--create-shortcut" ]; then
     create_shortcut
 fi
 
+BUNDLE="$ROOT/FileTeleporter/FileTeleporter"
+if [ -x "$BUNDLE" ]; then
+    exec "$BUNDLE" "$@"
+fi
+
 if ! venv_ready; then
-    PY=$(find_python) || show_error "Python 3.9 or newer was not found. Install it, and on Debian or Ubuntu also run: sudo apt install python3-venv"
-    echo "Setting up File Teleporter (first run, needs internet)..."
+    PY=$(find_python) || show_error "Python 3.9 or newer was not found. Install it, or download the standalone FileTeleporter bundle, which needs no Python."
     rm -rf "$VENV"
     "$PY" -m venv "$VENV" || show_error "Could not create a virtual environment. On Debian or Ubuntu run: sudo apt install python3-venv"
-    "$VENV/bin/python" -m pip install --quiet --upgrade pip >/dev/null 2>&1 || true
-    "$VENV/bin/python" -m pip install --quiet -r "$ROOT/requirements.txt" ||
-        show_error "Installing PySide6 failed. Check your internet connection and run this again."
+    if [ -d "$ROOT/wheels" ]; then
+        echo "Setting up File Teleporter from the bundled wheels (no internet needed)..."
+        "$VENV/bin/python" -m pip install --quiet --no-index --find-links "$ROOT/wheels" -r "$ROOT/requirements.txt" ||
+            show_error "Installing from the bundled wheels failed. Re-run packaging/vendor_wheels.py on this OS, or download the standalone bundle."
+    else
+        echo "Setting up File Teleporter (first run, needs internet)..."
+        "$VENV/bin/python" -m pip install --quiet --upgrade pip >/dev/null 2>&1 || true
+        "$VENV/bin/python" -m pip install --quiet -r "$ROOT/requirements.txt" ||
+            show_error "Installing PySide6 failed. Check your internet connection and run this again."
+    fi
 fi
 
 exec "$VENV/bin/python" -m file_teleporter "$@"

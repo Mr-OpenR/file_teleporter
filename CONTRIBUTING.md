@@ -199,7 +199,9 @@ Rules that keep the code easy to change:
 ## Packaging and launchers
 
 * `FileTeleporter.bat` (Windows, CRLF) and `FileTeleporter.sh` (Linux, LF) create a private `.venv`, install `requirements.txt`, and start the app with `FILE_TELEPORTER_HOME` pointing at `data/`. Keep their logic identical in spirit: a `.venv` that fails `import PySide6.QtWidgets` is rebuilt, so a moved folder recovers on its own.
-* `packaging/build.py` builds a standalone folder with PyInstaller (`--onedir`). Standalone builds keep `data/` beside the executable when that folder is writable.
+* `packaging/build.py` builds a standalone folder with PyInstaller (`--onedir`). It excludes unused Qt modules, prunes unused Qt plugins and platform backends, removes native libraries nothing references (Linux), strips symbols and optimises bytecode. It then runs the bundle as a smoke test. Standalone builds keep `data/` beside the executable when that folder is writable.
+* The app depends on `PySide6-Essentials`, which omits the Qt modules the app does not use. Don't add the full `PySide6` package unless a feature needs it.
+* `packaging/vendor_wheels.py` downloads the wheels in `requirements.txt` into `wheels/` so the launchers can install offline. Run it on the target OS and architecture.
 * `packaging/launch.py` is the PyInstaller entry point. Use it rather than `file_teleporter/__main__.py`, because PyInstaller can't import relative modules from a script.
 * The release workflow builds the Windows and Linux bundles on version tags.
 
