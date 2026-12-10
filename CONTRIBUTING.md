@@ -196,6 +196,13 @@ Rules that keep the code easy to change:
 * **Never follow symlinks implicitly.** Use `os.path.lexists`, `os.path.islink`, and `follow_symlinks=False` where a link might be involved.
 * **Background work reports through signals.** Workers never touch widgets directly. Keep a reference to a worker until its thread has finished.
 
+## Packaging and launchers
+
+* `FileTeleporter.bat` (Windows, CRLF) and `FileTeleporter.sh` (Linux, LF) create a private `.venv`, install `requirements.txt`, and start the app with `FILE_TELEPORTER_HOME` pointing at `data/`. Keep their logic identical in spirit: a `.venv` that fails `import PySide6.QtWidgets` is rebuilt, so a moved folder recovers on its own.
+* `packaging/build.py` builds a standalone folder with PyInstaller (`--onedir`). Standalone builds keep `data/` beside the executable when that folder is writable.
+* `packaging/launch.py` is the PyInstaller entry point. Use it rather than `file_teleporter/__main__.py`, because PyInstaller can't import relative modules from a script.
+* The release workflow builds the Windows and Linux bundles on version tags.
+
 ## Documentation
 
 ### Code Comments

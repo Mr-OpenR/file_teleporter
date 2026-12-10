@@ -27,15 +27,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
       - name: Format check (black)
-        run: black --check file_teleporter tests
+        run: black --check file_teleporter tests packaging
       - name: Import order (isort)
-        run: isort --check-only --profile black file_teleporter tests
+        run: isort --check-only --profile black file_teleporter tests packaging
       - name: flake8 (errors fail the build; style is enforced by black)
         run: |
           flake8 file_teleporter tests packaging --count --select=E9,F63,F7,F82 --show-source --statistics
           flake8 file_teleporter tests packaging --max-line-length=88 --extend-ignore=E203,W503
       - name: Type check (mypy)
         run: mypy file_teleporter
+      - name: Launcher checks (shell syntax and shellcheck)
+        run: |
+          sh -n FileTeleporter.sh
+          pip install shellcheck-py
+          shellcheck FileTeleporter.sh
 
   test:
     needs: lint
@@ -75,6 +80,17 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: pytest
+
+  launcher-windows:
+    needs: lint
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check batch file line endings are CRLF
+        shell: bash
+        run: |
+          if grep -q $'[^\r]$' FileTeleporter.bat; then echo "LF-only line found"; exit 1; fi
+          echo "CRLF OK"
 
   package-check:
     needs: test

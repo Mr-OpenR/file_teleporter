@@ -15,6 +15,7 @@ import logging
 import os
 import platform
 import shutil
+import sys
 import tempfile
 import time
 import uuid
@@ -37,15 +38,45 @@ class ConfigError(ValueError):
     """Raised when imported data is not a usable configuration."""
 
 
-def default_data_dir() -> Path:
-    """Return the per-user folder for configuration, history, backups and logs.
+def _is_writable_dir(path: Path) -> bool:
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        probe = path / ".write-test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
 
-    ``FILE_TELEPORTER_HOME`` overrides the location, which is useful for tests
-    and portable installs.
+
+def portable_root() -> Optional[Path]:
+    """Return the app folder when running as a standalone build, else None.
+
+    Standalone builds keep their data beside the executable so the whole folder
+    can be copied to a USB drive. Source launchers set ``FILE_TELEPORTER_HOME``
+    themselves; see the ``FileTeleporter`` launcher scripts.
+    """
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return None
+
+
+def default_data_dir() -> Path:
+    """Return the folder for configuration, history, backups and logs.
+
+    Resolution order:
+
+    1. ``FILE_TELEPORTER_HOME`` if set (used by the launchers and tests).
+    2. ``data/`` beside a standalone executable, if that folder is writable.
+    3. The per-user location for the current platform.
     """
     override = os.environ.get(DATA_DIR_ENV)
     if override:
         return Path(override)
+
+    root = portable_root()
+    if root is not None and _is_writable_dir(root):
+        return root / "data"
 
     system = platform.system()
     if system == "Windows":

@@ -140,3 +140,20 @@ def test_migrate_skips_when_no_legacy_file(tmp_path):
     assert (
         cfg.migrate_legacy_config(tmp_path / "new", [tmp_path / "missing.json"]) is None
     )
+
+
+def test_frozen_build_uses_data_folder_beside_executable(monkeypatch, tmp_path):
+    monkeypatch.delenv("FILE_TELEPORTER_HOME", raising=False)
+    app_dir = tmp_path / "FileTeleporter"
+    app_dir.mkdir()
+    monkeypatch.setattr(cfg.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(cfg.sys, "executable", str(app_dir / "FileTeleporter"))
+    assert cfg.portable_root() == app_dir
+    assert cfg.default_data_dir() == app_dir / "data"
+
+
+def test_source_run_without_override_uses_user_location(monkeypatch):
+    monkeypatch.delenv("FILE_TELEPORTER_HOME", raising=False)
+    monkeypatch.delattr(cfg.sys, "frozen", raising=False)
+    assert cfg.portable_root() is None
+    assert cfg.default_data_dir().name in {"FileTeleporter", "file_teleporter"}
