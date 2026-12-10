@@ -118,40 +118,52 @@ git push origin feature/your-feature-name
 ### Example Code Style
 
 ```python
-def calculate_destination_path(self, source_path: str, tab_id: str) -> str:
-    """
-    Calculate the destination path for a file operation.
-    
+def destination_for(source: str, dest_root: str) -> str:
+    """Return where ``source`` lands when dropped onto ``dest_root``.
+
     Args:
-        source_path: Path to the source file or folder
-        tab_id: Unique identifier for the target tab
-        
+        source: Path to the dropped file or folder.
+        dest_root: The tab's destination folder.
+
     Returns:
-        Full destination path as a string
-        
-    Raises:
-        ValueError: If tab_id is invalid or destination not set
+        The full target path. The name is kept, so duplicates are a planning
+        concern (see ``core.plan``), not a path-building one.
     """
-    tab = self._get_tab_config_by_id(tab_id)
-    if not tab or not tab.get("path"):
-        raise ValueError(f"Invalid tab or no destination set: {tab_id}")
-    
-    name = os.path.basename(source_path.rstrip(os.sep))
-    return os.path.join(tab["path"], name)
+    name = os.path.basename(os.path.abspath(source).rstrip(os.sep))
+    return os.path.join(dest_root, name)
 ```
 
 ## Testing
 
+Run the full check suite before opening a PR. CI runs the same commands.
+
+```bash
+pip install -e ".[dev]"
+black --check file_teleporter tests
+isort --check-only --profile black file_teleporter tests
+flake8 file_teleporter tests
+mypy file_teleporter
+pytest
+```
+
+The tests are in `tests/`:
+
+* `test_core.py`: planning and execution of copy, move, replace, keep-both, restore, cancel and symlink behaviour. Run against real temporary directories.
+* `test_config.py`: loading, validation, corrupt-file recovery, atomic saves, import and merge.
+* `test_history.py`: the JSON Lines history store.
+* `test_ui.py`: Qt smoke tests on the offscreen platform.
+
+When you fix a bug, add a test that fails without the fix.
+
 ### Manual Testing
 
-Before submitting a PR, test:
+Before submitting a PR, also check by hand:
 
-* **All operation modes** (copy/move, replace/new)
-* **Tab management** (add, rename, delete, reorder)
-* **Import/Export** configuration
-* **History viewer**
-* **Error handling** (invalid paths, permission errors, etc.)
-* **UI responsiveness** and styling
+* Each operation mode, including replace, keep-both and cancel
+* Tab management (add, rename, delete)
+* Import and export
+* History and restore
+* Behaviour with a missing or unreadable destination folder
 
 ### Platform Testing
 
@@ -162,6 +174,27 @@ If possible, test on:
 * **Linux** (Ubuntu, Fedora, or similar)
 
 If you can only test on one platform, mention this in your PR.
+
+## Architecture
+
+```
+file_teleporter/
+  core.py      File operations (plan, execute, restore, prune). No Qt.
+  config.py    Config model, validation, atomic save, import/merge, data folder. No Qt.
+  history.py   Operation history as JSON Lines. No Qt.
+  theme.py     Palettes and the stylesheet builder. No behaviour.
+  worker.py    QObject that runs a plan on a QThread, with progress and cancel.
+  ui.py        Main window and dialogs. Owns all widgets.
+  app.py       Entry point: logging, Qt application, legacy config migration.
+```
+
+Rules that keep the code easy to change:
+
+* **Logic stays out of widgets.** Anything that decides what happens to a file belongs in `core.py`, where it can be tested without a display.
+* **Plan, then execute.** `core.plan` never touches disk. Confirmation is based on the plan, so what the user sees is what runs.
+* **Nothing overwrites without a backup.** Replacements move the old item into `backups/` first.
+* **Never follow symlinks implicitly.** Use `os.path.lexists`, `os.path.islink`, and `follow_symlinks=False` where a link might be involved.
+* **Background work reports through signals.** Workers never touch widgets directly. Keep a reference to a worker until its thread has finished.
 
 ## Documentation
 
@@ -180,7 +213,7 @@ If your changes affect:
 * **Features** or capabilities
 * **Configuration** format
 
-Please update the README.md accordingly.
+Please update the README.md accordingly, and add an entry under *Unreleased* in CHANGELOG.md.
 
 ## Commit Message Guidelines
 
@@ -212,7 +245,7 @@ Use clear, descriptive commit messages:
 feat: Add file filtering by extension
 
 Users can now filter which files are routed based on file extensions.
-Adds a new "Filter" section in each tab with include/exclude patterns.
+Adds include/exclude patterns to each tab.
 
 Closes #42
 ```
@@ -232,6 +265,6 @@ If you have questions about contributing:
 
 * Open a **Discussion** on GitHub
 * Check existing **Issues** and **Pull Requests**
-* Review the **README** and code comments
+* Review the **README**, this guide, and the code comments
 
-Thank you for contributing to File Router! 🎉
+Thank you for contributing to File Teleporter! 🎉
