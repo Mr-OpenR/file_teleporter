@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-22.04, windows-latest, macos-latest]
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
         exclude:
           # Keep the full Python range on Linux; Windows and macOS run the
@@ -87,14 +87,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check batch file line endings are CRLF
-        shell: bash
         run: |
-          if grep -q $'[^\r]$' FileTeleporter.bat; then echo "LF-only line found"; exit 1; fi
+          python -c "import re, sys; d = open('FileTeleporter.bat', 'rb').read(); sys.exit(1 if re.search(rb'(?<!\r)\n', d) else 0)"
           echo "CRLF OK"
 
   package-check:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
