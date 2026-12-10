@@ -38,3 +38,6 @@ logs/
 
 # PyInstaller
 *.spec
+
+# Offline wheel cache created by packaging/vendor_wheels.py (platform specific)
+wheels/

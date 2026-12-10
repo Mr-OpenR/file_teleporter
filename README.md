@@ -40,13 +40,18 @@ No Python knowledge needed.
 1. Download and extract `FileTeleporter-linux-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
 2. Double-click **`FileTeleporter.sh`** and choose *Run*. Or run `./FileTeleporter.sh` in a terminal.
 
-The launchers set up everything on first run. They create a private `.venv` folder and install PySide6 into it, which needs internet once. Later runs start straight away.
+The launchers start the app in this order, using the first option that is available:
+
+1. A standalone `FileTeleporter/` folder next to the launcher. No Python and no internet needed.
+2. A private `.venv` folder from an earlier run. No internet needed.
+3. A `wheels/` folder next to the launcher. The launcher installs PySide6 from it with no internet access. Create this folder once on a machine with internet by running `python packaging/vendor_wheels.py` on the same operating system.
+4. Otherwise, the launcher downloads PySide6 on the first run, which needs internet once.
 
 Want an icon on your desktop? Run `FileTeleporter.bat --create-shortcut` (Windows) or `./FileTeleporter.sh --create-shortcut` (Linux).
 
 ### Fully portable build (no Python needed)
 
-Each release also includes a standalone folder, `FileTeleporter-<os>-<arch>`, with the app bundled. Unzip it anywhere, including a USB drive, and run the `FileTeleporter` program inside.
+Each release also includes a standalone archive, `FileTeleporter-<os>-<arch>`, with the app bundled. Unzip it anywhere, including a USB drive, and run the `FileTeleporter` program inside. It needs neither Python nor internet access. Put the extracted `FileTeleporter` folder next to `FileTeleporter.sh` or `FileTeleporter.bat` and the launchers will use it automatically.
 
 ### Where your data lives
 
@@ -142,6 +147,10 @@ Build the portable bundle for your OS:
 ```bash
 python packaging/build.py   # writes dist/FileTeleporter/ and an archive in dist/
 ```
+
+The build leaves out Qt modules and plugins the app does not use, and on Linux it removes native libraries nothing references. It then starts the bundle to confirm it works. On Linux, install `libxcb-cursor0` (Debian and Ubuntu package name) before building so the bundle includes it.
+
+To create the `wheels/` folder for offline source installs, run `python packaging/vendor_wheels.py` once on a machine with internet access.
 
 The file operations live in `file_teleporter/core.py` and have no Qt dependency, so they are covered by fast unit tests. See [CONTRIBUTING.md](CONTRIBUTING.md) for the architecture overview.
 

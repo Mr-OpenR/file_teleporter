@@ -4,9 +4,13 @@ rem
 rem   Run:               double-click this file
 rem   Desktop shortcut:  FileTeleporter.bat --create-shortcut
 rem
-rem First run creates a private virtual environment in .venv and installs PySide6
-rem (needs internet once). Settings, history, backups and logs are kept in data\
-rem next to this file, so the whole folder can be moved or copied.
+rem Start order, so the app runs with no internet access where possible:
+rem   1. FileTeleporter\ next to this file (standalone bundle, no Python needed)
+rem   2. .venv from an earlier run
+rem   3. wheels\ next to this file (offline install of PySide6, no internet)
+rem   4. Online install of PySide6 (first run only, needs internet)
+rem Settings, history, backups and logs are kept in data\ next to this file,
+rem so the whole folder can be moved or copied.
 
 setlocal EnableExtensions
 cd /d "%~dp0"
@@ -16,6 +20,11 @@ set "PYW=%VENV%\Scripts\pythonw.exe"
 set "FILE_TELEPORTER_HOME=%~dp0data"
 
 if /i "%~1"=="--create-shortcut" goto shortcut
+
+if exist "%~dp0FileTeleporter\FileTeleporter.exe" (
+    start "" "%~dp0FileTeleporter\FileTeleporter.exe" %*
+    exit /b 0
+)
 
 if exist "%PY%" (
     "%PY%" -c "import PySide6.QtWidgets" >nul 2>&1
@@ -27,12 +36,19 @@ if exist "%PY%" (
 call :find_python
 if errorlevel 1 goto no_python
 
-echo Setting up File Teleporter (first run, needs internet)...
 %BASE_PY% -m venv "%VENV%"
 if errorlevel 1 goto venv_failed
+if exist "%~dp0wheels" goto offline_install
+echo Setting up File Teleporter (first run, needs internet)...
 "%PY%" -m pip install --quiet --upgrade pip >nul 2>&1
 "%PY%" -m pip install --quiet -r "%~dp0requirements.txt"
 if errorlevel 1 goto pip_failed
+goto launch
+
+:offline_install
+echo Setting up File Teleporter from the bundled wheels (no internet needed)...
+"%PY%" -m pip install --quiet --no-index --find-links "%~dp0wheels" -r "%~dp0requirements.txt"
+if errorlevel 1 goto offline_failed
 
 :launch
 start "" "%PYW%" -m file_teleporter %*
@@ -77,5 +93,11 @@ exit /b 1
 :pip_failed
 echo.
 echo Installing PySide6 failed. Check your internet connection and run this file again.
+pause
+exit /b 1
+
+:offline_failed
+echo.
+echo Installing from the bundled wheels failed. Re-run packaging\vendor_wheels.py on this computer, or use the standalone bundle.
 pause
 exit /b 1
