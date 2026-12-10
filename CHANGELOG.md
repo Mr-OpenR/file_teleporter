@@ -23,6 +23,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated all documentation and code references to new name
 - Updated repository URLs to file_teleporter
 
+## [0.2.0] - 2026-12-10
+
+This release fixes data-loss bugs in drop handling and reworks the code for safety, testability and maintenance.
+
+### Fixed
+- Dropping a folder that is already in the destination no longer deletes it (Copy & Replace and Move & Replace). The item is now skipped.
+- Replacing an item no longer deletes the old copy before the new one is complete. The new copy is staged, then swapped in, and the old item is kept as a backup.
+- A failed copy no longer leaves a partial item in the destination.
+- A folder can no longer be dropped into itself.
+- An unreadable `config.json` is moved aside as `config.json.corrupt-<time>` instead of being silently overwritten on the next save.
+- Importing the same configuration twice no longer creates tabs that share an ID.
+- Malformed entries in imported or stored configurations are skipped, instead of crashing the import.
+- Symlinks are copied as links and never followed. Moving a symlink removes only the link.
+- Duplicate names within a single drop are reported instead of silently overwriting each other.
+- Config location no longer depends on the working directory.
+
+### Added
+- Confirmation dialog before any overwrite or move, listing every planned action, with the size and modified date of existing and incoming items.
+- *Keep both* option: saves the new copy as `name (2).ext`.
+- Backups of replaced items, with **Restore** in the History window.
+- Background copying with a progress dialog and Cancel.
+- Choose Files and Choose Folder buttons on each tab (keyboard and assistive-technology friendly).
+- Separate history log (`history.jsonl`) with per-tab limits and automatic compaction.
+- Rotating application log in the data folder.
+- Automatic migration of a `config.json` from the previous location.
+- Test suite (`pytest`) covering core operations, configuration and history, plus Qt smoke tests.
+- CI for linting, type checking and tests on Ubuntu, Windows and macOS across Python 3.9 to 3.13, and a release workflow that builds `FileTeleporter.exe` on version tags.
+
+### Changed
+- Package layout: the application is now the `file_teleporter` package, run with `file-teleporter` or `python -m file_teleporter`. `file_teleporter.py` and `file_teleporter_improved.py` were removed.
+- Minimum Python version is 3.9.
+- Per-platform stylesheets are generated from one builder.
+- Configuration is saved atomically.
+- Each tab's destination is shown as a tooltip on the tab.
+- The Windows build scripts use `packaging/launch.py` and no longer bundle `config.json`.
+
+### Removed
+- Tracked `config.json`, `INFO` and `info.txt` from the repository.
+- Placeholder screenshot in the README.
+
 ## [0.1.0] - 2024-01-15
 
 ### Added

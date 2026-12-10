@@ -29,7 +29,7 @@ if errorlevel 1 (
 )
 
 REM Run the application
-python file_teleporter.py
+python -m file_teleporter
 
 REM Deactivate virtual environment
 call .venv\Scripts\deactivate.bat

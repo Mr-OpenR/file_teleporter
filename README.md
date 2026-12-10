@@ -1,197 +1,125 @@
 # File Teleporter
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![PySide6](https://img.shields.io/badge/GUI-PySide6-green.svg)](https://pypi.org/project/PySide6/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/khrehankashmiri/file_teleporter)
 
-**File Teleporter** is a professional desktop GUI application for organizing and teleporting files and folders into predefined destinations. Built with PySide6, it provides an intuitive drag-and-drop interface with configurable tabs, multiple operation modes, and comprehensive history tracking.
+**File Teleporter** is a desktop app for sending files and folders to predefined destinations. Each tab is a destination with its own folder and operation. Drag items onto a tab, or use the choose buttons, and they are copied or moved according to that tab's settings.
 
-![File Teleporter Screenshot](https://via.placeholder.com/800x500?text=File+Teleporter+Screenshot)
+## Features
 
-## ✨ Features
+- **Drag and drop, or pick files** from the tab itself, so the app works without a mouse drag.
+- **Four operations per tab**
+  - *Copy & Replace*: copy, replacing existing items. Old versions are backed up.
+  - *Copy New Only*: copy only items that don't already exist at the destination.
+  - *Move & Replace*: move, replacing existing items. Old versions are backed up.
+  - *Move New Only*: move only items that don't already exist.
+- **Preview before anything is overwritten or deleted.** A confirmation dialog lists each planned action, with the size and modified date of the existing and incoming versions.
+- **Keep both** as an alternative to replacing: the new copy is saved as `name (2).ext`.
+- **Safe by design**
+  - Copies are staged and then swapped into place, so a failed copy never leaves a half-written item.
+  - Dropping an item that is already in the destination is a no-op, never a delete.
+  - A folder can't be dropped into itself.
+  - Symlinks are copied as links, and moving one removes only the link.
+- **Undo**: every replaced item is backed up. The History window can restore any backed-up item.
+- **Responsive**: copies run on a background thread with a progress dialog and a Cancel button.
+- **History**: a per-tab log of every operation, with status and reason.
+- **Import and export** of tab configurations.
+- **Logging**: errors go to a rotating log file in the data folder.
 
-### Core Functionality
-- **📁 Drag & Drop Interface** - Simply drag files or folders onto any tab to teleport them
-- **🔄 Multiple Operation Modes** - Choose how files are handled:
-  - **Copy & Replace** - Copy files, overwriting existing ones
-  - **Copy New Only** - Copy only files that don't exist at destination
-  - **Move & Replace** - Move files, overwriting existing ones
-  - **Move New Only** - Move only files that don't exist at destination
-- **📑 Unlimited Tabs** - Create as many teleport destinations as you need
-- **📜 History Tracking** - View detailed history of all file operations per tab
-- **💾 Persistent Configuration** - Settings are automatically saved and restored
-- **📤 Import/Export** - Share configurations or backup your settings
+## Install
 
-### User Experience
-- **🎨 Platform-Native Styling** - Optimized UI for Windows, macOS, and Linux
-- **⚡ Real-time Feedback** - Visual indicators for drag operations and status updates
-- **🔒 Safe Operations** - Confirmation dialogs for destructive actions
-- **📊 Operation Statistics** - Track successful and failed operations
+Requires Python 3.9 or newer.
 
-## 🚀 Quick Start
-
-### Prerequisites
-- Python 3.8 or higher
-- pip (Python package installer)
-
-### Installation
-
-1. **Clone the repository**
 ```bash
 git clone https://github.com/khrehankashmiri/file_teleporter.git
 cd file_teleporter
-```
-
-2. **Create a virtual environment** (recommended)
-```bash
 python -m venv .venv
-
-# On Windows
-.venv\Scripts\activate
-
-# On macOS/Linux
-source .venv/bin/activate
-```
-
-3. **Install dependencies**
-```bash
-pip install -r requirements.txt
-```
-
-4. **Run the application**
-```bash
-python file_teleporter.py
-```
-
-### Alternative: Install as Package
-```bash
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e .
-file-teleporter
+file-teleporter                  # or: python -m file_teleporter
 ```
 
-## 📖 Usage
+Windows users can run `setup_windows.bat` once and then `run_file_teleporter.bat`. A standalone `FileTeleporter.exe` is attached to each tagged release.
 
-### Basic Workflow
+## Usage
 
-1. **Launch the application**
-   ```bash
-   python file_teleporter.py
-   ```
+1. Click **Set Destination Folder** on a tab.
+2. Choose an operation with the radio buttons.
+3. Drag files or folders onto the drop zone, or click **Choose Files…** / **Choose Folder…**.
+4. Confirm the plan if the dialog asks. Overwrites and moves always ask first.
+5. Watch the status bar. Failures and rejected items are listed at the end.
 
-2. **Configure a tab**
-   - Click "Set Destination Folder" to choose where files should be teleported
-   - Select your preferred operation mode (Copy/Move, Replace/New Only)
+### Restoring a replaced item
 
-3. **Teleport files**
-   - Drag and drop files or folders onto the drop zone
-   - Watch the status bar for operation results
+Open **History** on a tab, select an entry marked *success* with a backed-up item, and click **Restore selected**. The item currently at that location is itself backed up first, so a restore can be reversed too.
 
-4. **View history**
-   - Click the "History" button to see all operations for that tab
-   - Review timestamps, operations, and results
+### Keyboard and screen readers
 
-### Advanced Features
+All actions are reachable from the keyboard. The drop zone has an accessible name and description, and the choose buttons provide a file-picker alternative to drag and drop.
 
-#### Managing Tabs
-- **Add Tab**: Click "➕ Add Tab" in the toolbar or menu
-- **Rename Tab**: Select a tab and click "✏️ Rename"
-- **Delete Tab**: Select a tab and click "🗑️ Delete"
-- **Reorder Tabs**: Drag tabs to rearrange them
+## Where data is stored
 
-#### Import/Export Configuration
-- **Export**: File → Export Configuration → Save as JSON
-- **Import**: File → Import Configuration → Choose JSON file
-  - Replace all tabs or merge with existing ones
+| Platform | Data folder |
+| --- | --- |
+| Windows | `%APPDATA%\FileTeleporter` |
+| macOS | `~/Library/Application Support/FileTeleporter` |
+| Linux | `$XDG_CONFIG_HOME/file_teleporter` (default `~/.config/file_teleporter`) |
 
-#### Operation Modes Explained
+The folder contains:
 
-| Mode | Behavior | Use Case |
-|------|----------|----------|
-| **Copy & Replace** | Copies files, overwrites if exists | Update files in destination |
-| **Copy New Only** | Copies only if file doesn't exist | Avoid overwriting existing files |
-| **Move & Replace** | Moves files, overwrites if exists | Organize files, replace old versions |
-| **Move New Only** | Moves only if file doesn't exist | Organize without overwriting |
+- `config.json`: tabs and settings. Written atomically. If it can't be read it is moved aside as `config.json.corrupt-<time>` and defaults are used, so your old file is never silently overwritten.
+- `history.jsonl`: operation history, one JSON object per line.
+- `backups/`: replaced items, grouped by operation. The newest 20 batches are kept.
+- `logs/file_teleporter.log`: application log.
 
-## 🛠️ Configuration
+Set the `FILE_TELEPORTER_HOME` environment variable to use a different folder.
 
-Configuration is stored in `config.json` in the application directory:
+Versions before 0.2 stored `config.json` in the directory the app was started from. If the new folder has no config yet, 0.2 copies that file automatically and leaves the original untouched.
+
+## Configuration format
 
 ```json
 {
   "tabs": [
     {
-      "id": "unique-uuid",
+      "id": "3f1c2a2e-0b7a-4c1e-9c7e-6f1d2a9b8c10",
       "name": "Documents",
       "path": "/path/to/destination",
-      "operation": "copy_replace",
-      "history": [
-        {
-          "timestamp": "2024-01-15 14:30:22",
-          "operation": "copy_replace",
-          "source": "/path/to/source/file.txt",
-          "destination": "/path/to/destination/file.txt",
-          "result": "Success"
-        }
-      ]
+      "operation": "copy_replace"
     }
   ]
 }
 ```
 
-## 🖥️ Platform Support
+`operation` is one of `copy_replace`, `copy_new`, `move_replace`, or `move_new`. Unknown values fall back to `copy_replace`, and the legacy values `copy` and `move` are accepted.
 
-File Teleporter is tested and optimized for:
+## Development
 
-- **Windows** 10/11
-- **macOS** 12+ (Intel and Apple Silicon)
-- **Linux** (Ubuntu 20.04+, Fedora, Debian)
+```bash
+pip install -e ".[dev]"
+pytest                      # tests; the Qt tests use the offscreen platform
+black file_teleporter tests
+isort --profile black file_teleporter tests
+flake8 file_teleporter tests
+mypy file_teleporter
+```
 
-Each platform features native-looking UI styling for a seamless experience.
+The file operations live in `file_teleporter/core.py` and have no Qt dependency, so they are covered by fast unit tests. See [CONTRIBUTING.md](CONTRIBUTING.md) for the architecture overview.
 
-## 🤝 Contributing
+## Platform support
 
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Tested in CI on Ubuntu, Windows, and macOS across Python 3.9 to 3.13.
 
-### Quick Contribution Steps
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'feat: Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## Contributing
 
-## 📝 License
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## License
 
-## 🐛 Bug Reports & Feature Requests
+MIT. See [LICENSE](LICENSE).
 
-Found a bug or have a feature idea? Please open an issue on [GitHub Issues](https://github.com/khrehankashmiri/file_teleporter/issues).
+## Bug reports and feature requests
 
-When reporting bugs, please include:
-- Operating system and version
-- Python version
-- Steps to reproduce
-- Expected vs actual behavior
-- Screenshots if applicable
-
-## 📚 Documentation
-
-- [Contributing Guidelines](CONTRIBUTING.md)
-- [License](LICENSE)
-- [Changelog](CHANGELOG.md)
-
-## 🙏 Acknowledgments
-
-- Built with [PySide6](https://pypi.org/project/PySide6/) (Qt for Python)
-- Inspired by the need for simple, efficient file organization tools
-
-## 📧 Contact
-
-- **Author**: khrehankashmiri
-- **GitHub**: [@khrehankashmiri](https://github.com/khrehankashmiri)
-- **Issues**: [GitHub Issues](https://github.com/khrehankashmiri/file_teleporter/issues)
-
----
-
-**Made with ❤️ for efficient file management**
+Open an issue on [GitHub Issues](https://github.com/khrehankashmiri/file_teleporter/issues) and include your operating system, Python version, the steps to reproduce, and what you expected to happen.

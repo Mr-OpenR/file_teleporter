@@ -8,6 +8,10 @@ __pycache__/
 .eggs/
 dist/
 build/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
 # Virtual environments
 .venv/
@@ -23,5 +27,13 @@ env/
 .DS_Store
 Thumbs.db
 
-# App-specific
+# App data (per-user config, history, backups and logs live outside the repo,
+# but keep any local dev copies out of git as well)
 config.json
+history.jsonl
+backups/
+logs/
+*.corrupt-*
+
+# PyInstaller
+*.spec

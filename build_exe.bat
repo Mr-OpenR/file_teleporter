@@ -44,12 +44,11 @@ REM Build the executable
 pyinstaller --name="FileTeleporter" ^
     --onefile ^
     --windowed ^
-    --icon=icon.ico ^
-    --add-data "config.json;." ^
     --hidden-import=PySide6.QtCore ^
     --hidden-import=PySide6.QtGui ^
     --hidden-import=PySide6.QtWidgets ^
-    file_teleporter.py
+    --paths "%~dp0" ^
+    packaging\launch.py
 
 if errorlevel 1 (
     echo.

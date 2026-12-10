@@ -55,7 +55,6 @@ pyinstaller ^
     --clean ^
     --noconfirm ^
     --optimize=2 ^
-    --add-data "config.json;." ^
     --hidden-import=PySide6.QtCore ^
     --hidden-import=PySide6.QtGui ^
     --hidden-import=PySide6.QtWidgets ^
@@ -64,7 +63,8 @@ pyinstaller ^
     --exclude-module=matplotlib ^
     --exclude-module=numpy ^
     --exclude-module=pandas ^
-    file_teleporter.py
+    --paths "%~dp0" ^
+    packaging\launch.py
 
 if errorlevel 1 (
     echo.
