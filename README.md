@@ -28,7 +28,40 @@
 - **Import and export** of tab configurations.
 - **Logging**: errors go to a rotating log file in the data folder.
 
-## Install
+## Quick start
+
+No Python knowledge needed.
+
+**Windows**
+1. Download and unzip `FileTeleporter-windows-*.zip` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
+2. Double-click **`FileTeleporter.bat`**.
+
+**Linux**
+1. Download and extract `FileTeleporter-linux-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
+2. Double-click **`FileTeleporter.sh`** and choose *Run*. Or run `./FileTeleporter.sh` in a terminal.
+
+The launchers set up everything on first run. They create a private `.venv` folder and install PySide6 into it, which needs internet once. Later runs start straight away.
+
+Want an icon on your desktop? Run `FileTeleporter.bat --create-shortcut` (Windows) or `./FileTeleporter.sh --create-shortcut` (Linux).
+
+### Fully portable build (no Python needed)
+
+Each release also includes a standalone folder, `FileTeleporter-<os>-<arch>`, with the app bundled. Unzip it anywhere, including a USB drive, and run the `FileTeleporter` program inside.
+
+### Where your data lives
+
+Everything is kept in a `data/` folder beside the launchers or the program, so the whole folder is portable:
+
+- `data/config.json`: tabs and settings
+- `data/history.jsonl`: operation history
+- `data/backups/`: replaced items, restorable from History
+- `data/logs/file_teleporter.log`: application log
+
+Copy the folder to another computer and your tabs come with it. The `.venv` folder is rebuilt automatically if it doesn't work on the new machine.
+
+To keep data elsewhere, set the `FILE_TELEPORTER_HOME` environment variable before launching.
+
+## Install from source (developers)
 
 Requires Python 3.9 or newer.
 
@@ -37,11 +70,9 @@ git clone https://github.com/khrehankashmiri/file_teleporter.git
 cd file_teleporter
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e .
-file-teleporter                  # or: python -m file_teleporter
+pip install -e ".[dev]"
+python -m file_teleporter        # or: file-teleporter
 ```
-
-Windows users can run `setup_windows.bat` once and then `run_file_teleporter.bat`. A standalone `FileTeleporter.exe` is attached to each tagged release.
 
 ## Usage
 
@@ -61,22 +92,22 @@ All actions are reachable from the keyboard. The drop zone has an accessible nam
 
 ## Where data is stored
 
-| Platform | Data folder |
+Portable launchers and standalone builds keep data in `data/` beside the app (see Quick start). Running from source uses the per-user location below, unless `FILE_TELEPORTER_HOME` is set.
+
+| Platform | Default data folder (source runs) |
 | --- | --- |
 | Windows | `%APPDATA%\FileTeleporter` |
 | macOS | `~/Library/Application Support/FileTeleporter` |
 | Linux | `$XDG_CONFIG_HOME/file_teleporter` (default `~/.config/file_teleporter`) |
 
-The folder contains:
+Inside the data folder:
 
-- `config.json`: tabs and settings. Written atomically. If it can't be read it is moved aside as `config.json.corrupt-<time>` and defaults are used, so your old file is never silently overwritten.
+- `config.json`: written atomically. If it can't be read it is moved aside as `config.json.corrupt-<time>` and defaults are used, so your old file is never silently overwritten.
 - `history.jsonl`: operation history, one JSON object per line.
 - `backups/`: replaced items, grouped by operation. The newest 20 batches are kept.
 - `logs/file_teleporter.log`: application log.
 
-Set the `FILE_TELEPORTER_HOME` environment variable to use a different folder.
-
-Versions before 0.2 stored `config.json` in the directory the app was started from. If the new folder has no config yet, 0.2 copies that file automatically and leaves the original untouched.
+Versions before 0.2 stored `config.json` in the directory the app was started from. If the data folder has no config yet, 0.2 copies that file automatically and leaves the original untouched.
 
 ## Configuration format
 
@@ -100,17 +131,23 @@ Versions before 0.2 stored `config.json` in the directory the app was started fr
 ```bash
 pip install -e ".[dev]"
 pytest                      # tests; the Qt tests use the offscreen platform
-black file_teleporter tests
-isort --profile black file_teleporter tests
-flake8 file_teleporter tests
+black file_teleporter tests packaging
+isort --profile black file_teleporter tests packaging
+flake8 file_teleporter tests packaging
 mypy file_teleporter
+```
+
+Build the portable bundle for your OS:
+
+```bash
+python packaging/build.py   # writes dist/FileTeleporter/ and an archive in dist/
 ```
 
 The file operations live in `file_teleporter/core.py` and have no Qt dependency, so they are covered by fast unit tests. See [CONTRIBUTING.md](CONTRIBUTING.md) for the architecture overview.
 
 ## Platform support
 
-Tested in CI on Ubuntu, Windows, and macOS across Python 3.9 to 3.13.
+Tested in CI on Ubuntu, Windows, and macOS across Python 3.9 to 3.13. CI checks the launcher scripts for syntax and line endings. The Linux launcher is also exercised end to end; the Windows launcher should be tried on a real Windows machine before a release.
 
 ## Contributing
 

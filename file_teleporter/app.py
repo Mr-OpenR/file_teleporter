@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from . import __version__
 from .config import default_data_dir, migrate_legacy_config
@@ -50,9 +50,29 @@ def legacy_config_candidates() -> List[Path]:
     return [Path.cwd() / "config.json", package_root / "config.json"]
 
 
+def install_exception_hook(log_dir: Path) -> None:
+    """Log uncaught errors and show them, so windowed builds never fail silently."""
+
+    def hook(exc_type, exc, tb):  # type: ignore[no-untyped-def]
+        logging.getLogger(LOG_NAME).critical(
+            "Uncaught exception", exc_info=(exc_type, exc, tb)
+        )
+        try:
+            QMessageBox.critical(
+                None,
+                "File Teleporter",
+                f"Unexpected error:\n{exc}\n\nDetails were written to:\n{log_dir}",
+            )
+        except Exception:  # noqa: BLE001 - last resort, never raise from the hook
+            pass
+
+    sys.excepthook = hook
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     data_dir = default_data_dir()
     configure_logging(data_dir / "logs")
+    install_exception_hook(data_dir / "logs")
     logging.getLogger(LOG_NAME).info("Starting File Teleporter %s", __version__)
     migrate_legacy_config(data_dir, legacy_config_candidates())
 

@@ -51,13 +51,20 @@ This release fixes data-loss bugs in drop handling and reworks the code for safe
 - Test suite (`pytest`) covering core operations, configuration and history, plus Qt smoke tests.
 - CI for linting, type checking and tests on Ubuntu, Windows and macOS across Python 3.9 to 3.13, and a release workflow that builds `FileTeleporter.exe` on version tags.
 
+### Added (portable and one-click)
+- `FileTeleporter.bat` (Windows) and `FileTeleporter.sh` (Linux): double-click to run. They set up their own environment on first run.
+- `--create-shortcut` on both launchers creates a desktop shortcut (and an application-menu entry on Linux).
+- Standalone builds for Windows and Linux (`packaging/build.py`), with data kept in `data/` beside the app.
+- Portable data folder: `data/` beside the launchers or the app, so the whole folder can be moved.
+- Uncaught errors are logged and shown in a dialog, so windowed builds never fail silently.
+
 ### Changed
 - Package layout: the application is now the `file_teleporter` package, run with `file-teleporter` or `python -m file_teleporter`. `file_teleporter.py` and `file_teleporter_improved.py` were removed.
 - Minimum Python version is 3.9.
 - Per-platform stylesheets are generated from one builder.
 - Configuration is saved atomically.
 - Each tab's destination is shown as a tooltip on the tab.
-- The Windows build scripts use `packaging/launch.py` and no longer bundle `config.json`.
+- Replaced `setup_windows.bat`, `install_windows.bat`, `run_file_teleporter.bat`, `build_exe.bat` and `build_exe_advanced.bat` with `FileTeleporter.bat`, `FileTeleporter.sh` and `packaging/build.py`.
 
 ### Removed
 - Tracked `config.json`, `INFO` and `info.txt` from the repository.

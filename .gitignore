@@ -29,6 +29,7 @@ Thumbs.db
 
 # App data (per-user config, history, backups and logs live outside the repo,
 # but keep any local dev copies out of git as well)
+data/
 config.json
 history.jsonl
 backups/
