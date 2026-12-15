@@ -124,7 +124,8 @@ KEEP_PLATFORM_PLUGINS = {
     "libqoffscreen.so",
     "qwindows.dll",
     "qoffscreen.dll",
-    "qcocoa.dylib",
+    "libqcocoa.dylib",  # macOS: Qt names its plugins with a lib prefix
+    "libqoffscreen.dylib",
 }
 
 # Python extension modules the app needs. Every other Qt*.so/.pyd is removed.
@@ -297,7 +298,7 @@ def tree_shake_linux(app_dir: Path) -> List[str]:
 
 
 def add_docs(app_dir: Path) -> None:
-    for name in ("README.md", "LICENSE", "CHANGELOG.md"):
+    for name in ("README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"):
         source = ROOT / name
         if source.exists():
             shutil.copy2(source, app_dir / name)
