@@ -361,8 +361,10 @@ def _place(
     """
     dest_root, name = os.path.split(target)
     stage_dir = tempfile.mkdtemp(prefix=STAGE_PREFIX, dir=dest_root)
+    staged = os.path.join(stage_dir, name)
+    placed = False
+    keep_stage = False
     try:
-        staged = os.path.join(stage_dir, name)
         if move:
             os.rename(src, staged)
         else:
@@ -382,9 +384,25 @@ def _place(
             if backup is not None:
                 shutil.move(backup, target)
             raise
+        placed = True
         return backup
+    except BaseException:
+        # A same-volume move renamed the source into staging. If the item was not
+        # placed, put it back so the only copy is never deleted with the staging folder.
+        if move and not placed and os.path.lexists(staged):
+            try:
+                os.rename(staged, src)
+            except OSError:
+                keep_stage = True
+                log.critical(
+                    "Could not restore %s; the item is kept in %s",
+                    src,
+                    stage_dir,
+                )
+        raise
     finally:
-        shutil.rmtree(stage_dir, ignore_errors=True)
+        if not keep_stage:
+            shutil.rmtree(stage_dir, ignore_errors=True)
 
 
 def execute(

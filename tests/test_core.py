@@ -369,3 +369,16 @@ def test_same_volume_move_renames_and_keeps_content(dirs, tree):
         encoding="utf-8"
     ) == "payload"
     assert not any(p.name.startswith(".ft-stage-") for p in dirs["dest"].iterdir())
+
+
+def test_failed_same_volume_move_keeps_the_source(dirs, tree):
+    """Regression: a failed rename-move must put the source back, not delete it."""
+    src = tree(dirs["src"] / "keep.txt", "only copy")
+    items = core.plan([str(src)], str(dirs["dest"]), Mode.MOVE_NEW)
+    assert items[0].action == Action.COPY
+    tree(dirs["dest"] / "keep.txt", "appeared later")  # target appears before execution
+    results = core.execute(items, Mode.MOVE_NEW, str(dirs["backups"]))
+    assert results[0].status == Status.FAILED
+    assert src.read_text(encoding="utf-8") == "only copy"
+    assert (dirs["dest"] / "keep.txt").read_text(encoding="utf-8") == "appeared later"
+    assert not any(p.name.startswith(".ft-stage-") for p in dirs["dest"].iterdir())

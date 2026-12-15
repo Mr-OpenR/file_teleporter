@@ -33,16 +33,16 @@
 No Python knowledge needed.
 
 **macOS**
-1. Download and extract `FileTeleporter-darwin-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
-2. Double-click **`FileTeleporter.command`**. If macOS blocks it, right-click the file and choose *Open*.
+1. Either download and extract `FileTeleporter-darwin-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases) and open the `FileTeleporter` program inside the folder (no Python needed), or clone this repository.
+2. In a cloned repository, double-click **`FileTeleporter.command`**. If macOS blocks it, right-click the file and choose *Open*.
 
 **Windows**
 1. Download and unzip `FileTeleporter-windows-*.zip` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
 2. Double-click **`FileTeleporter.bat`**.
 
 **Linux**
-1. Download and extract `FileTeleporter-linux-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
-2. Double-click **`FileTeleporter.sh`** and choose *Run*. Or run `./FileTeleporter.sh` in a terminal.
+1. Either download and extract `FileTeleporter-linux-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases) and open the `FileTeleporter` program inside the folder (no Python needed), or clone this repository.
+2. In a cloned repository, double-click **`FileTeleporter.sh`** and choose *Run*. Or run `./FileTeleporter.sh` in a terminal. A ZIP download from GitHub loses the executable bit, so run `sh FileTeleporter.sh` instead.
 
 The launchers start the app in this order, using the first option that is available:
 
