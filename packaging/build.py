@@ -304,6 +304,50 @@ def tree_shake_linux(app_dir: Path) -> List[str]:
     return removed
 
 
+def ensure_xcb_libs(app_dir: Path) -> List[str]:
+    """Copy xcb/xkb libraries the Qt xcb plugin needs but PyInstaller did not collect.
+
+    PyInstaller's detection is not reliable across build machines (the Qt plugin
+    loads libxcb-cursor and friends indirectly). The NEEDED entries of the Qt xcb
+    plugin are read, and any missing xcb or xkbcommon library is copied from the
+    system. Returns the names copied.
+    """
+    readelf = shutil.which("readelf")
+    ldconfig = shutil.which("ldconfig") or "/sbin/ldconfig"
+    internal = app_dir / "_internal" if (app_dir / "_internal").is_dir() else app_dir
+    plugin_dirs = list(app_dir.rglob("libqxcb.so")) + list(
+        app_dir.rglob("libQt6XcbQpa.so.6")
+    )
+    if not readelf or not plugin_dirs:
+        return []
+    wanted: Set[str] = set()
+    for plugin in plugin_dirs:
+        wanted |= needed_libs(plugin, readelf)
+    wanted = {n for n in wanted if n.startswith(("libxcb", "libxkbcommon"))}
+
+    try:
+        cache = subprocess.run(
+            [ldconfig, "-p"], capture_output=True, text=True, check=False
+        ).stdout
+    except OSError:
+        return []
+    system = {}
+    for line in cache.splitlines():
+        if "=>" in line:
+            name, _, path = line.strip().partition(" (")
+            system.setdefault(name.strip(), line.rsplit("=>", 1)[1].strip())
+
+    copied: List[str] = []
+    for name in sorted(wanted):
+        if (internal / name).exists() or any(app_dir.rglob(name)):
+            continue
+        source = system.get(name)
+        if source and Path(source).exists():
+            shutil.copy2(source, internal / name)
+            copied.append(name)
+    return copied
+
+
 def add_docs(app_dir: Path) -> None:
     for name in ("README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"):
         source = ROOT / name
@@ -393,6 +437,9 @@ def main(argv: Iterable[str] | None = None) -> int:
 
     removed = prune_qt(app_dir)
     if IS_LINUX:
+        restored = ensure_xcb_libs(app_dir)
+        if restored:
+            print(f"Copied missing xcb libraries: {', '.join(restored)}")
         removed += tree_shake_linux(app_dir)
     after = folder_size(app_dir)
 
