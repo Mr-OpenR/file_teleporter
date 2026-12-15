@@ -338,12 +338,24 @@ def summarize(items: Sequence[PlanItem], mode: Mode) -> Summary:
 # ---------------------------------------------------------------------------
 
 
-def _place(src: str, target: str, backup_dir: str, replace: bool) -> Optional[str]:
-    """Copy ``src`` to ``target`` atomically, keeping any previous target as a backup.
+def _same_device(a: str, b: str) -> bool:
+    """True if both paths are on the same volume, so a rename can move them."""
+    try:
+        return os.lstat(a).st_dev == os.stat(b).st_dev
+    except OSError:
+        return False
 
-    The copy is staged inside the destination folder and renamed into place, so
+
+def _place(
+    src: str, target: str, backup_dir: str, replace: bool, move: bool = False
+) -> Optional[str]:
+    """Copy (or, with ``move``, rename) ``src`` to ``target`` atomically.
+
+    The item is staged inside the destination folder and renamed into place, so
     the destination never contains a half-written item. If the swap fails after
-    the old target was moved aside, the old target is put back.
+    the old target was moved aside, the old target is put back. With ``move`` the
+    source is renamed into the staging folder instead of copied; the caller must
+    only pass ``move`` when source and destination share a volume.
 
     Returns the backup path if an existing target was replaced, otherwise None.
     """
@@ -351,7 +363,10 @@ def _place(src: str, target: str, backup_dir: str, replace: bool) -> Optional[st
     stage_dir = tempfile.mkdtemp(prefix=STAGE_PREFIX, dir=dest_root)
     try:
         staged = os.path.join(stage_dir, name)
-        _copy(src, staged)
+        if move:
+            os.rename(src, staged)
+        else:
+            _copy(src, staged)
 
         backup: Optional[str] = None
         if os.path.lexists(target):
@@ -406,14 +421,20 @@ def execute(
 
 def _run_item(item: PlanItem, mode: Mode, backup_dir: str) -> Result:
     replace = item.action == Action.REPLACE
+    # Same-volume moves are a rename: no data is copied and nothing is left to delete.
+    renamed = mode.is_move and _same_device(
+        item.source, os.path.dirname(item.target) or "."
+    )
     try:
-        backup = _place(item.source, item.target, backup_dir, replace=replace)
+        backup = _place(
+            item.source, item.target, backup_dir, replace=replace, move=renamed
+        )
     except Exception as exc:  # noqa: BLE001 - reported to the user
         log.exception("Failed to copy %s to %s", item.source, item.target)
         return Result(item.source, item.target, Status.FAILED, str(exc))
 
     message = "success"
-    if mode.is_move:
+    if mode.is_move and not renamed:
         try:
             _remove(item.source)
         except Exception as exc:  # noqa: BLE001

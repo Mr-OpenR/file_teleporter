@@ -21,7 +21,9 @@ cd "$ROOT"
 
 show_error() {
     echo "File Teleporter: $1" >&2
-    if command -v zenity >/dev/null 2>&1; then
+    if [ "$(uname -s)" = "Darwin" ]; then
+        osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "File Teleporter" buttons {"OK"} default button "OK" with icon stop' -e 'end run' "$1" >/dev/null 2>&1 || true
+    elif command -v zenity >/dev/null 2>&1; then
         zenity --error --title="File Teleporter" --text="$1" 2>/dev/null || true
     elif command -v kdialog >/dev/null 2>&1; then
         kdialog --error "$1" 2>/dev/null || true
@@ -45,6 +47,10 @@ find_python() {
 }
 
 create_shortcut() {
+    if [ "$(uname -s)" = "Darwin" ]; then
+        echo "On macOS, drag FileTeleporter.command to the Dock or make an alias in Finder."
+        exit 0
+    fi
     apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     mkdir -p "$apps"
     entry="$apps/file-teleporter.desktop"

@@ -32,6 +32,10 @@
 
 No Python knowledge needed.
 
+**macOS**
+1. Download and extract `FileTeleporter-darwin-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
+2. Double-click **`FileTeleporter.command`**. If macOS blocks it, right-click the file and choose *Open*.
+
 **Windows**
 1. Download and unzip `FileTeleporter-windows-*.zip` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
 2. Double-click **`FileTeleporter.bat`**.
@@ -156,7 +160,7 @@ The file operations live in `file_teleporter/core.py` and have no Qt dependency,
 
 ## Platform support
 
-Tested in CI on Ubuntu, Windows, and macOS across Python 3.9 to 3.13. CI checks the launcher scripts for syntax and line endings. The Linux launcher is also exercised end to end; the Windows launcher should be tried on a real Windows machine before a release.
+Tested in CI on Ubuntu, Windows, and macOS across Python 3.9 to 3.13. Standalone bundles are built for all three systems on each release. CI checks the launcher scripts for syntax and line endings. The Linux launcher is also exercised end to end; the Windows launcher should be tried on a real Windows machine before a release.
 
 ## Contributing
 

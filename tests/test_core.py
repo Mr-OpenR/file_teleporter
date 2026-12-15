@@ -185,6 +185,8 @@ def test_move_failure_after_copy_reports_failure_and_keeps_copy(
         return real_unlink(path, *a, **k)
 
     monkeypatch.setattr(core.os, "unlink", boom)
+    # Force the cross-volume path (copy, then remove the source).
+    monkeypatch.setattr(core, "_same_device", lambda a, b: False)
     _, results = run([src], dirs["dest"], Mode.MOVE_NEW, dirs["backups"])
     assert results[0].status == Status.FAILED
     assert "could not be removed" in results[0].message
@@ -354,3 +356,16 @@ def test_keep_both_skips_names_planned_later_in_the_same_drop(dirs, tree):
         [str(a)], str(dirs["dest"]), Mode.COPY_REPLACE, core.Conflict.KEEP_BOTH
     )
     assert items[0].target == str(dirs["dest"] / "x (2).txt")
+
+
+def test_same_volume_move_renames_and_keeps_content(dirs, tree):
+    tree(dirs["src"] / "project" / "deep" / "f.txt", "payload")
+    items, results = run(
+        [dirs["src"] / "project"], dirs["dest"], Mode.MOVE_REPLACE, dirs["backups"]
+    )
+    assert results[0].status == Status.SUCCESS
+    assert not (dirs["src"] / "project").exists()
+    assert (dirs["dest"] / "project" / "deep" / "f.txt").read_text(
+        encoding="utf-8"
+    ) == "payload"
+    assert not any(p.name.startswith(".ft-stage-") for p in dirs["dest"].iterdir())
