@@ -382,3 +382,26 @@ def test_failed_same_volume_move_keeps_the_source(dirs, tree):
     assert src.read_text(encoding="utf-8") == "only copy"
     assert (dirs["dest"] / "keep.txt").read_text(encoding="utf-8") == "appeared later"
     assert not any(p.name.startswith(".ft-stage-") for p in dirs["dest"].iterdir())
+
+
+def test_rollback_never_overwrites_a_recreated_source(dirs, tree):
+    """A source recreated during a failed move is kept; the staged item is too."""
+    src = tree(dirs["src"] / "keep.txt", "first")
+    items = core.plan([str(src)], str(dirs["dest"]), Mode.MOVE_NEW)
+    tree(dirs["dest"] / "keep.txt", "appeared later")
+    real_rename = core.os.rename
+
+    def recreate_then_rename(a, b):
+        real_rename(a, b)
+        if os.fspath(a) == str(src):  # the source was just moved into staging
+            tree(src, "recreated")
+
+    import pytest
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(core.os, "rename", recreate_then_rename)
+        results = core.execute(items, Mode.MOVE_NEW, str(dirs["backups"]))
+    assert results[0].status == Status.FAILED
+    assert src.read_text(encoding="utf-8") == "recreated"
+    staged = list(dirs["dest"].glob(".ft-stage-*/keep.txt"))
+    assert staged and staged[0].read_text(encoding="utf-8") == "first"
