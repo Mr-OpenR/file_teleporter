@@ -191,6 +191,12 @@ def prune_qt(app_dir: Path) -> List[str]:
             shutil.rmtree(target)
             removed.append(f"plugin dir {name}")
 
+    # Qt's own UI strings are English-only in this app; translations are not loaded.
+    translations = pyside / "Qt" / "translations"
+    if translations.is_dir():
+        shutil.rmtree(translations)
+        removed.append("Qt translations")
+
     platforms = plugins / "platforms"
     if platforms.is_dir():
         for plugin in platforms.iterdir():
