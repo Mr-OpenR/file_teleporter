@@ -391,6 +391,9 @@ def _place(
         # placed, put it back so the only copy is never deleted with the staging folder.
         if move and not placed and os.path.lexists(staged):
             try:
+                if os.path.lexists(src):
+                    # Something recreated the source meanwhile. Never overwrite it.
+                    raise FileExistsError(f"source was recreated: {src}")
                 os.rename(staged, src)
             except OSError:
                 keep_stage = True
