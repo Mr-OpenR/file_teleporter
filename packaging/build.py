@@ -337,6 +337,11 @@ def ensure_xcb_libs(app_dir: Path) -> List[str]:
             name, _, path = line.strip().partition(" (")
             system.setdefault(name.strip(), line.rsplit("=>", 1)[1].strip())
 
+    for plugin in plugin_dirs:
+        ldd = subprocess.run(["ldd", str(plugin)], capture_output=True, text=True)
+        missing = [ln.strip() for ln in ldd.stdout.splitlines() if "not found" in ln]
+        print(f"ldd {plugin.name}: {missing or 'all dependencies found'}")
+
     copied: List[str] = []
     for name in sorted(wanted):
         if (internal / name).exists() or any(app_dir.rglob(name)):
@@ -379,7 +384,7 @@ def smoke_test(app_dir: Path) -> None:
 
     exe = app_dir / (f"{APP_NAME}.exe" if IS_WINDOWS else APP_NAME)
     with tempfile.TemporaryDirectory() as home:
-        env = dict(os.environ, FILE_TELEPORTER_HOME=home)
+        env = dict(os.environ, FILE_TELEPORTER_HOME=home, QT_DEBUG_PLUGINS="1")
         real_display = IS_WINDOWS or IS_MACOS or bool(shutil.which("xvfb-run"))
         if not real_display:
             env["QT_QPA_PLATFORM"] = "offscreen"
