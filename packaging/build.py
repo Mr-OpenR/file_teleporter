@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP_NAME = "FileTeleporter"
 IS_WINDOWS = platform.system() == "Windows"
 IS_LINUX = platform.system() == "Linux"
+IS_MACOS = platform.system() == "Darwin"
 
 # Modules the app never imports. Excluding them stops PyInstaller from collecting
 # their binaries in the first place.
@@ -124,7 +125,8 @@ KEEP_PLATFORM_PLUGINS = {
     "libqoffscreen.so",
     "qwindows.dll",
     "qoffscreen.dll",
-    "qcocoa.dylib",
+    "libqcocoa.dylib",  # macOS: Qt names its plugins with a lib prefix
+    "libqoffscreen.dylib",
 }
 
 # Python extension modules the app needs. Every other Qt*.so/.pyd is removed.
@@ -297,22 +299,40 @@ def tree_shake_linux(app_dir: Path) -> List[str]:
 
 
 def add_docs(app_dir: Path) -> None:
-    for name in ("README.md", "LICENSE", "CHANGELOG.md"):
+    for name in ("README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"):
         source = ROOT / name
         if source.exists():
             shutil.copy2(source, app_dir / name)
     (app_dir / "data").mkdir(exist_ok=True)
 
 
+def expected_platform_plugin() -> str:
+    """The Qt window-system plugin this OS needs at run time."""
+    if IS_WINDOWS:
+        return "qwindows.dll"
+    if IS_MACOS:
+        return "libqcocoa.dylib"
+    return "libqxcb.so"
+
+
 def smoke_test(app_dir: Path) -> None:
     """Start the bundled app briefly and check it stays up and logs its start.
 
-    On Linux the real xcb plugin is tested under a virtual X server when xvfb-run
-    is installed. Otherwise the offscreen platform is used.
+    The real window-system plugin is used on Windows and macOS (their runners
+    have a desktop) and on Linux under xvfb-run when it is installed. Only
+    otherwise is the offscreen platform used. The plugin file itself must be
+    present, so pruning can never silently remove it.
     """
+    plugin = expected_platform_plugin()
+    if not any(app_dir.rglob(plugin)):
+        raise SystemExit(f"Platform plugin {plugin} is missing from the bundle.")
+
     exe = app_dir / (f"{APP_NAME}.exe" if IS_WINDOWS else APP_NAME)
     with tempfile.TemporaryDirectory() as home:
-        env = dict(os.environ, FILE_TELEPORTER_HOME=home, QT_QPA_PLATFORM="offscreen")
+        env = dict(os.environ, FILE_TELEPORTER_HOME=home)
+        real_display = IS_WINDOWS or IS_MACOS or bool(shutil.which("xvfb-run"))
+        if not real_display:
+            env["QT_QPA_PLATFORM"] = "offscreen"
         command = [str(exe)]
         if IS_LINUX and shutil.which("xvfb-run"):
             command = ["xvfb-run", "-a", str(exe)]
@@ -332,7 +352,12 @@ def smoke_test(app_dir: Path) -> None:
             errors="replace"
         ):
             raise SystemExit("Bundle started but did not write its log file.")
-    platform_used = "xcb" if IS_LINUX and shutil.which("xvfb-run") else "offscreen"
+    if IS_LINUX and shutil.which("xvfb-run"):
+        platform_used = "xcb under xvfb"
+    elif real_display:
+        platform_used = plugin
+    else:
+        platform_used = "offscreen"
     print(f"Smoke test passed: the bundle starts and logs ({platform_used}).")
 
 

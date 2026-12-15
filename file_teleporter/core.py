@@ -21,12 +21,13 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import stat
 import tempfile
 import time
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Callable, List, Optional, Sequence
+from typing import Callable, Collection, List, Optional, Sequence
 
 log = logging.getLogger(__name__)
 
@@ -149,11 +150,22 @@ def _copy(src: str, dst: str) -> None:
         shutil.copy2(src, dst, follow_symlinks=False)
 
 
+def _clear_readonly_and_retry(func, path, _exc_info) -> None:  # type: ignore
+    """Windows refuses to delete read-only files. Clear the flag and retry."""
+    os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+    func(path)
+
+
 def _remove(path: str) -> None:
+    """Delete a file, symlink or folder. Read-only files are made writable first."""
     if os.path.isdir(path) and not os.path.islink(path):
-        shutil.rmtree(path)
+        shutil.rmtree(path, onerror=_clear_readonly_and_retry)
     else:
-        os.unlink(path)
+        try:
+            os.unlink(path)
+        except PermissionError:
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+            os.unlink(path)
 
 
 # ---------------------------------------------------------------------------
@@ -161,11 +173,25 @@ def _remove(path: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-def unique_name(dest_root: str, name: str, is_dir: bool) -> str:
-    """Return ``name`` or ``name (n)`` (before the extension) that is not taken."""
+def unique_name(
+    dest_root: str, name: str, is_dir: bool, reserved: Collection[str] = ()
+) -> str:
+    """Return ``name`` or ``name (n)`` (before the extension) that is not taken.
+
+    A name is taken if it exists in ``dest_root`` or is in ``reserved`` (names
+    already planned for this drop, compared case-insensitively on all systems).
+    """
     stem, ext = (name, "") if is_dir else os.path.splitext(name)
+    reserved_keys = {r.lower() for r in reserved}
+
+    def taken(candidate: str) -> bool:
+        return (
+            os.path.lexists(os.path.join(dest_root, candidate))
+            or candidate.lower() in reserved_keys
+        )
+
     candidate, counter = name, 2
-    while os.path.lexists(os.path.join(dest_root, candidate)):
+    while taken(candidate):
         candidate = f"{stem} ({counter}){ext}"
         counter += 1
     return candidate
@@ -197,6 +223,7 @@ def plan(
     """Decide what would happen to each source without changing anything."""
     items: List[PlanItem] = []
     seen_names = set()
+    reserved_targets: List[str] = []  # names planned for this drop so far
     seen_sources: List[str] = []
     dest_real = os.path.realpath(dest_root)
 
@@ -251,7 +278,8 @@ def plan(
                     PlanItem(src, target, Action.SKIP, "exists (new only mode)")
                 )
             elif conflict == Conflict.KEEP_BOTH:
-                free = unique_name(dest_root, name, is_dir)
+                free = unique_name(dest_root, name, is_dir, reserved_targets)
+                reserved_targets.append(free)
                 items.append(
                     PlanItem(
                         src,
@@ -261,6 +289,7 @@ def plan(
                     )
                 )
             else:
+                reserved_targets.append(name)
                 items.append(
                     PlanItem(
                         src,
@@ -269,7 +298,17 @@ def plan(
                         detail=_describe_pair(target, src),
                     )
                 )
+        elif name.lower() in {r.lower() for r in reserved_targets}:
+            items.append(
+                PlanItem(
+                    src,
+                    target,
+                    Action.REJECT,
+                    "name is already used by another item in this drop",
+                )
+            )
         else:
+            reserved_targets.append(name)
             items.append(PlanItem(src, target, Action.COPY))
 
     return items
@@ -299,12 +338,24 @@ def summarize(items: Sequence[PlanItem], mode: Mode) -> Summary:
 # ---------------------------------------------------------------------------
 
 
-def _place(src: str, target: str, backup_dir: str, replace: bool) -> Optional[str]:
-    """Copy ``src`` to ``target`` atomically, keeping any previous target as a backup.
+def _same_device(a: str, b: str) -> bool:
+    """True if both paths are on the same volume, so a rename can move them."""
+    try:
+        return os.lstat(a).st_dev == os.stat(b).st_dev
+    except OSError:
+        return False
 
-    The copy is staged inside the destination folder and renamed into place, so
+
+def _place(
+    src: str, target: str, backup_dir: str, replace: bool, move: bool = False
+) -> Optional[str]:
+    """Copy (or, with ``move``, rename) ``src`` to ``target`` atomically.
+
+    The item is staged inside the destination folder and renamed into place, so
     the destination never contains a half-written item. If the swap fails after
-    the old target was moved aside, the old target is put back.
+    the old target was moved aside, the old target is put back. With ``move`` the
+    source is renamed into the staging folder instead of copied; the caller must
+    only pass ``move`` when source and destination share a volume.
 
     Returns the backup path if an existing target was replaced, otherwise None.
     """
@@ -312,7 +363,10 @@ def _place(src: str, target: str, backup_dir: str, replace: bool) -> Optional[st
     stage_dir = tempfile.mkdtemp(prefix=STAGE_PREFIX, dir=dest_root)
     try:
         staged = os.path.join(stage_dir, name)
-        _copy(src, staged)
+        if move:
+            os.rename(src, staged)
+        else:
+            _copy(src, staged)
 
         backup: Optional[str] = None
         if os.path.lexists(target):
@@ -367,14 +421,20 @@ def execute(
 
 def _run_item(item: PlanItem, mode: Mode, backup_dir: str) -> Result:
     replace = item.action == Action.REPLACE
+    # Same-volume moves are a rename: no data is copied and nothing is left to delete.
+    renamed = mode.is_move and _same_device(
+        item.source, os.path.dirname(item.target) or "."
+    )
     try:
-        backup = _place(item.source, item.target, backup_dir, replace=replace)
+        backup = _place(
+            item.source, item.target, backup_dir, replace=replace, move=renamed
+        )
     except Exception as exc:  # noqa: BLE001 - reported to the user
         log.exception("Failed to copy %s to %s", item.source, item.target)
         return Result(item.source, item.target, Status.FAILED, str(exc))
 
     message = "success"
-    if mode.is_move:
+    if mode.is_move and not renamed:
         try:
             _remove(item.source)
         except Exception as exc:  # noqa: BLE001
@@ -414,11 +474,20 @@ def restore(backup_path: str, target: str, backups_root: str) -> Result:
             new_backup_dir(backups_root),
             replace=os.path.lexists(target),
         )
-        _remove(backup_path)
     except Exception as exc:  # noqa: BLE001
         log.exception("Restore failed for %s", backup_path)
         return Result(backup_path, target, Status.FAILED, str(exc))
-    return Result(backup_path, target, Status.SUCCESS, "restored", new_backup)
+
+    # The item is back in place. A leftover backup copy is only a cleanup problem.
+    message = "restored"
+    try:
+        _remove(backup_path)
+    except OSError as exc:
+        log.warning(
+            "Restored %s, but backup %s was not removed: %s", target, backup_path, exc
+        )
+        message = f"restored; the backup copy could not be removed: {exc}"
+    return Result(backup_path, target, Status.SUCCESS, message, new_backup)
 
 
 def prune_backups(backups_root: str, keep: int = 20) -> int:

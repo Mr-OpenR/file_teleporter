@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-15
+
+### Fixed
+- Dropping two items that would both be saved as `name (2)` no longer fails the second item silently. The clashing item is rejected with a clear reason.
+- Same-volume moves are a rename instead of copy-then-delete, so moving a large folder on one disk no longer writes it twice.
+- Read-only files can be replaced, moved and restored on Windows.
+- Restoring an item no longer reports failure when only the leftover backup copy cannot be deleted.
+- The macOS standalone bundle keeps its Cocoa platform plugin.
+- The bundle smoke test uses the real window-system plugin on Windows and macOS, and checks the plugin is present.
+
+### Added
+- `FileTeleporter.command`, a double-click launcher for macOS.
+- The release workflow builds the standalone bundle on macOS as well.
+- `THIRD_PARTY_NOTICES.md`, shipped in the bundle (PySide6 and Qt, LGPL-3.0).
+
+### Changed
+- `LICENSE` adds `Copyright (c) 2026 Mr-OpenR` below the original copyright line.
+
 ### Changed
 - The app depends on `PySide6-Essentials`. The Linux bundle is about 30% smaller, and the build removes Qt plugins and native libraries the app never loads.
 - Launchers start from a bundled standalone app, then an existing `.venv`, then a `wheels/` folder with no internet access, and only then download PySide6.
