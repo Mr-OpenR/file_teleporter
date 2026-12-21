@@ -30,19 +30,13 @@
 
 ## Quick start
 
-No Python knowledge needed.
+No prebuilt releases are currently published. Clone this repository or download and extract its source ZIP from **Code > Download ZIP**. The source launchers require Python 3.9+; the first run may need internet to install PySide6.
 
-**macOS**
-1. Either download and extract `FileTeleporter-darwin-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases) and open the `FileTeleporter` program inside the folder (no Python needed), or clone this repository.
-2. In a cloned repository, double-click **`FileTeleporter.command`**. If macOS blocks it, right-click the file and choose *Open*.
+**macOS:** In the repository folder, double-click `FileTeleporter.command`. If macOS blocks it, right-click the file and choose Open.
 
-**Windows**
-1. Download and unzip `FileTeleporter-windows-*.zip` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases), or clone this repository.
-2. Double-click **`FileTeleporter.bat`**.
+**Windows:** In the repository folder, double-click `FileTeleporter.bat`.
 
-**Linux**
-1. Either download and extract `FileTeleporter-linux-*.tar.gz` from the [latest release](https://github.com/khrehankashmiri/file_teleporter/releases) and open the `FileTeleporter` program inside the folder (no Python needed), or clone this repository.
-2. In a cloned repository, double-click **`FileTeleporter.sh`** and choose *Run*. Or run `./FileTeleporter.sh` in a terminal. A ZIP download from GitHub loses the executable bit, so run `sh FileTeleporter.sh` instead.
+**Linux:** In the repository folder, run `sh FileTeleporter.sh` in a terminal. A ZIP download from GitHub loses the executable bit.
 
 The launchers start the app in this order, using the first option that is available:
 
@@ -55,7 +49,7 @@ Want an icon on your desktop? Run `FileTeleporter.bat --create-shortcut` (Window
 
 ### Fully portable build (no Python needed)
 
-Each release also includes a standalone archive, `FileTeleporter-<os>-<arch>`, with the app bundled. Unzip it anywhere, including a USB drive, and run the `FileTeleporter` program inside. It needs neither Python nor internet access. Put the extracted `FileTeleporter` folder next to `FileTeleporter.sh` or `FileTeleporter.bat` and the launchers will use it automatically.
+When published, a release may include  a standalone archive, `FileTeleporter-<os>-<arch>`, with the app bundled. Unzip it anywhere, including a USB drive, and run the `FileTeleporter` program inside. It needs neither Python nor internet access. Put the extracted `FileTeleporter` folder next to `FileTeleporter.sh` or `FileTeleporter.bat` and the launchers will use it automatically.
 
 ### Where your data lives
 
