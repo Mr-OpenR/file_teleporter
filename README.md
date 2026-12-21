@@ -30,7 +30,7 @@
 
 ## Quick start
 
-No prebuilt releases are currently published. Clone this repository or download and extract its source ZIP from **Code > Download ZIP**. The source launchers require Python 3.9+; the first run may need internet to install PySide6.
+Check [Releases](https://github.com/Mr-OpenR/file_teleporter/releases) for a compatible prebuilt archive. To run from source, clone this repository or download and extract its source ZIP from **Code > Download ZIP**. The source launchers require Python 3.9+; the first run may need internet to install PySide6.
 
 **macOS:** In the repository folder, double-click `FileTeleporter.command`. If macOS blocks it, right-click the file and choose Open.
 
